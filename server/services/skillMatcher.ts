@@ -233,19 +233,21 @@ export function matchSkillsForJob(
   // Transferable soft abilities (never counted as domain/technical expertise)
   const transferableSkills: TransferableSkillItem[] = [];
   if (settings.includeSoftSkillsInMatch) {
-    const jdSoft = Array.from(
-      new Set(
-        jd.transferableSoftSkills.length > 0
-          ? jd.transferableSoftSkills
-          : resume.softSkills
-      )
-    );
+    const jdSoft =
+      jd.transferableSoftSkills.length > 0
+        ? jd.transferableSoftSkills
+        : resume.softSkills;
+    const seenSoftIds = new Set<string>();
     for (const soft of jdSoft) {
       const normSoft = normalizeSkillCanonical(soft);
+      const softKey = getCanonicalId(normSoft) || normSoft.toLowerCase();
+      if (!normSoft || seenSoftIds.has(softKey)) continue;
       const inResume =
-        resume.softSkills.some((s) => s.toLowerCase() === normSoft.toLowerCase()) ||
-        containsSkillAlias(resume.rawText, soft);
+        resume.softSkills.some(
+          (s) => (getCanonicalId(s) || s.toLowerCase()) === softKey
+        ) || containsSkillAlias(resume.rawText, soft);
       if (inResume) {
+        seenSoftIds.add(softKey);
         transferableSkills.push({
           skill: normSoft,
           evidence: 'Referenced in resume profile or project/internship teamwork',

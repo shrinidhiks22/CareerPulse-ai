@@ -769,10 +769,19 @@ ${jobDescription.slice(0, 12000)}`,
     new Set([...baseline.certificationRequirements, ...gemCerts])
   );
 
-  const gemSoft = sanitizeStringArray(parsed.transferableSoftSkills, 15).filter((s) =>
-    isSoftOrTransferableSkill(s)
-  );
-  const mergedSoft = Array.from(new Set([...baseline.transferableSoftSkills, ...gemSoft]));
+  const gemSoft = sanitizeStringArray(parsed.transferableSoftSkills, 15)
+    .filter((s) => isSoftOrTransferableSkill(s))
+    .map((s) => normalizeSkillCanonical(s));
+  const softSeen = new Set<string>();
+  const mergedSoft: string[] = [];
+  for (const s of [...baseline.transferableSoftSkills, ...gemSoft]) {
+    const norm = normalizeSkillCanonical(s);
+    const key = norm.toLowerCase();
+    if (norm && !softSeen.has(key)) {
+      softSeen.add(key);
+      mergedSoft.push(norm);
+    }
+  }
 
   const skillCategories: Array<{ categoryName: string; skills: string[] }> = [];
   if (Array.isArray(parsed.skillCategories)) {

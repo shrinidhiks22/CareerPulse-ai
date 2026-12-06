@@ -395,14 +395,14 @@ export const JobMatcherPage: React.FC<JobMatcherPageProps> = ({
                 </p>
               ) : (
                 <ul className="mt-3 space-y-2.5 text-xs text-slate-800 max-h-96 overflow-y-auto pr-1">
-                  {match.matchedSkills.map((s) => {
+                  {match.matchedSkills.map((s, idx) => {
                     const ev = evalMap.get(s.toLowerCase());
                     const cls = ev?.classification ?? 'Exact Match';
                     const isUnproven = cls === 'Listed but Not Demonstrated';
                     const isAlias = cls === 'Alias Match';
                     const isContextual = cls === 'Contextual Equivalent';
                     return (
-                      <li key={s} className="py-2 border-b border-slate-100 last:border-none space-y-1">
+                      <li key={`${s}-${idx}`} className="py-2 border-b border-slate-100 last:border-none space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-slate-900">{s}</span>
                           <span
@@ -459,12 +459,12 @@ export const JobMatcherPage: React.FC<JobMatcherPageProps> = ({
                 </p>
               ) : (
                 <div className="mt-3 space-y-2.5 max-h-96 overflow-y-auto pr-1">
-                  {match.partiallyMatchedSkills.map((p) => {
+                  {match.partiallyMatchedSkills.map((p, idx) => {
                     const ev = evalMap.get(p.requiredSkill.toLowerCase());
                     const cls = p.classification ?? ev?.classification ?? 'Partially Supported';
                     const isRelatedOnly = cls === 'Related but Not Equivalent';
                     return (
-                      <div key={p.requiredSkill} className="text-xs border-b border-slate-100 pb-2.5 last:border-none space-y-1">
+                      <div key={`${p.requiredSkill}-${idx}`} className="text-xs border-b border-slate-100 pb-2.5 last:border-none space-y-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-slate-900">{p.requiredSkill}</span>
                           <span
@@ -510,11 +510,11 @@ export const JobMatcherPage: React.FC<JobMatcherPageProps> = ({
                 </p>
               ) : (
                 <ul className="mt-3 space-y-2 text-xs text-slate-800 max-h-96 overflow-y-auto pr-1">
-                  {match.missingSkills.map((s) => {
+                  {match.missingSkills.map((s, idx) => {
                     const isMand = match.missingMandatorySkills?.includes(s);
                     const ev = evalMap.get(s.toLowerCase());
                     return (
-                      <li key={s} className="py-1.5 border-b border-slate-100 last:border-none space-y-0.5">
+                      <li key={`${s}-${idx}`} className="py-1.5 border-b border-slate-100 last:border-none space-y-0.5">
                         <div className="flex items-center justify-between gap-2">
                           <span className="font-semibold text-slate-900">{s}</span>
                           <span className={`shrink-0 ${isMand ? 'text-red-700 font-medium' : 'text-amber-700'}`}>
@@ -546,25 +546,32 @@ export const JobMatcherPage: React.FC<JobMatcherPageProps> = ({
           </div>
 
           {/* Transferable Soft Abilities (Separated from Technical/Domain Skills) */}
-          {match.transferableSkills && match.transferableSkills.length > 0 && (
-            <div className="rounded-xl border border-slate-200 bg-white p-6">
-              <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
-                <Sparkles className="h-4 w-4 text-blue-600" />
-                <h3>Transferable Soft Abilities ({match.transferableSkills.length})</h3>
+          {match.transferableSkills && match.transferableSkills.length > 0 && (() => {
+            const uniqueTransferable = Array.from(
+              new Map(
+                match.transferableSkills.map((t) => [t.skill.toLowerCase(), t])
+              ).values()
+            );
+            return (
+              <div className="rounded-xl border border-slate-200 bg-white p-6">
+                <div className="flex items-center gap-2 text-sm font-semibold text-slate-900">
+                  <Sparkles className="h-4 w-4 text-blue-600" />
+                  <h3>Transferable Soft Abilities ({uniqueTransferable.length})</h3>
+                </div>
+                <p className="text-xs text-slate-500 mt-1">
+                  Identified separately from domain requirements—these strengthen collaboration and problem-solving without substituting for role-specific technical or statutory expertise.
+                </p>
+                <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {uniqueTransferable.map((t, idx) => (
+                    <div key={`${t.skill}-${idx}`} className="rounded-lg border border-slate-200 p-3 text-xs">
+                      <div className="font-semibold text-slate-900">{t.skill}</div>
+                      <div className="text-slate-600 mt-0.5">{t.note}</div>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <p className="text-xs text-slate-500 mt-1">
-                Identified separately from domain requirements—these strengthen collaboration and problem-solving without substituting for role-specific technical or statutory expertise.
-              </p>
-              <div className="mt-3 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {match.transferableSkills.map((t) => (
-                  <div key={t.skill} className="rounded-lg border border-slate-200 p-3 text-xs">
-                    <div className="font-semibold text-slate-900">{t.skill}</div>
-                    <div className="text-slate-600 mt-0.5">{t.note}</div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
+            );
+          })()}
 
           {/* Genuine Resume Updates & Keyword Optimization */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -605,8 +612,8 @@ export const JobMatcherPage: React.FC<JobMatcherPageProps> = ({
                 </p>
               ) : (
                 <div className="divide-y divide-slate-100">
-                  {match.keywordOptimization.map((kw) => (
-                    <div key={kw.keyword} className="py-2 first:pt-0 last:pb-0 text-xs">
+                  {match.keywordOptimization.map((kw, idx) => (
+                    <div key={`${kw.keyword}-${idx}`} className="py-2 first:pt-0 last:pb-0 text-xs">
                       <span className="font-semibold text-slate-900">{kw.keyword}:</span>{' '}
                       <span className="text-slate-600">{kw.context}</span>
                     </div>

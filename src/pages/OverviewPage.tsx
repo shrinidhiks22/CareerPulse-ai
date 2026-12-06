@@ -342,12 +342,12 @@ export const OverviewPage: React.FC<OverviewPageProps> = ({
             </div>
           ) : (
             <div className="mt-4 divide-y divide-slate-100">
-              {topMissingSkills.map((skill) => {
+              {topMissingSkills.map((skill, idx) => {
                 const detail = careerIntelligence.skillsToLearnNext.find(
                   (s) => s.skill.toLowerCase() === skill.toLowerCase()
                 );
                 return (
-                  <div key={skill} className="py-2.5 flex items-start justify-between gap-4">
+                  <div key={`${skill}-${idx}`} className="py-2.5 flex items-start justify-between gap-4">
                     <div>
                       <div className="text-sm font-medium text-slate-900">{skill}</div>
                       {detail && (

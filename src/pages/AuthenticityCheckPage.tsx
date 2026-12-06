@@ -179,8 +179,8 @@ export const AuthenticityCheckPage: React.FC<AuthenticityCheckPageProps> = ({
                   </td>
                 </tr>
               ) : (
-                filteredSkills.map((item) => (
-                  <tr key={item.skill} className="hover:bg-slate-50/70">
+                filteredSkills.map((item, idx) => (
+                  <tr key={`${item.skill}-${idx}`} className="hover:bg-slate-50/70">
                     <td className="py-3 px-6 font-semibold text-slate-900 whitespace-nowrap">
                       {item.skill}
                     </td>

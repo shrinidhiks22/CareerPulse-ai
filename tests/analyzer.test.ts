@@ -13,6 +13,7 @@ import { parseJobDescriptionDeterministic } from '../server/services/jdParser.ts
 import { matchResumeToJob } from '../server/services/jobMatcher.ts';
 import { evaluateSkillEvidence } from '../server/services/projectEvidenceAnalyzer.ts';
 import { parseResumeText } from '../server/services/resumeParser.ts';
+import { matchSkillsForJob } from '../server/services/skillMatcher.ts';
 import {
   SKILL_TAXONOMY,
   compareSkillConcepts,
@@ -537,3 +538,41 @@ test('TEST CASE 11: Automated Bidirectional Regression Suite across ALL SKILL_TA
 
   assert.ok(totalAliasPairsTested >= 400, `Expected >=400 bidirectional alias tests, ran ${totalAliasPairsTested}`);
 });
+
+test('TEST CASE 12: Transferable soft skills deduplicate alias variants cleanly', () => {
+  const resume = parseResumeText(USER_AI_RESUME, 'shrinidhi_resume.pdf', 'pdf');
+  const jd = parseJobDescriptionDeterministic(
+    'AI Engineer',
+    `
+    Requirements:
+    - Python and Machine Learning
+    - Strong problem solving, problem-solving, critical thinking, teamwork, team collaboration, and collaboration skills.
+    `
+  );
+  jd.transferableSoftSkills = [
+    'Problem Solving',
+    'problem solving',
+    'problem-solving',
+    'critical thinking',
+    'Team Collaboration',
+    'teamwork',
+    'collaboration',
+  ];
+
+  const matchSummary = matchSkillsForJob(resume, jd, DEFAULT_SETTINGS);
+  const transferableNames = matchSummary.transferableSkills.map((t) => t.skill);
+  assert.equal(
+    new Set(transferableNames).size,
+    transferableNames.length,
+    `Expected unique transferableSkills, got duplicates: ${transferableNames.join(', ')}`
+  );
+  assert.equal(
+    transferableNames.filter((s) => s === 'Problem Solving').length <= 1,
+    true
+  );
+  assert.equal(
+    transferableNames.filter((s) => s === 'Team Collaboration').length <= 1,
+    true
+  );
+});
+

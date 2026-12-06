@@ -169,8 +169,8 @@ export const CareerIntelligencePage: React.FC<CareerIntelligencePageProps> = ({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-xs">
-              {ci.skillsToLearnNext.map((rec) => (
-                <tr key={rec.skill} className="hover:bg-slate-50/60 align-top">
+              {ci.skillsToLearnNext.map((rec, idx) => (
+                <tr key={`${rec.skill}-${idx}`} className="hover:bg-slate-50/60 align-top">
                   <td className="py-3.5 px-6 font-semibold text-slate-900 whitespace-nowrap">
                     {rec.skill}
                   </td>
@@ -209,9 +209,9 @@ export const CareerIntelligencePage: React.FC<CareerIntelligencePageProps> = ({
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          {ci.recommendedProjects.map((proj) => (
+          {ci.recommendedProjects.map((proj, idx) => (
             <div
-              key={proj.title}
+              key={`${proj.title}-${idx}`}
               className="rounded-lg border border-slate-200 p-4 flex flex-col justify-between space-y-3"
             >
               <div>
