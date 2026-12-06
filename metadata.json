@@ -1,0 +1,6 @@
+{
+  "name": "CareerPulse — AI Resume Analyzer & Career Intelligence System",
+  "description": "Production-grade AI resume analyzer, transparent ATS scoring engine, skill-to-evidence authenticity verifier, semantic job description matcher, and career roadmap system.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
