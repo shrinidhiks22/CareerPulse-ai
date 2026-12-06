@@ -1,9 +1,14 @@
-import { GoogleGenAI, ThinkingLevel, Type } from '@google/genai';
+import { Type } from '@google/genai';
 import type {
   LogicalOperator,
   StructuredRequirement,
 } from '../../src/types/analysis.ts';
 import type { QualificationRequirementGroup } from './educationMatcher.ts';
+import {
+  formatGeminiError,
+  generateStructuredJsonWithFallback,
+  getGeminiClient,
+} from './geminiClient.ts';
 import {
   classifyRequirementCategory,
   extractSkillsFromText,
@@ -34,85 +39,6 @@ export interface ParsedJobDescription {
   requiredExperienceYears: number | null;
   skillCategories: Array<{ categoryName: string; skills: string[] }>;
   originalSkillWording?: Record<string, string>;
-}
-
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY?.trim();
-  if (!apiKey) return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
-}
-
-function isPermanentClientError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /PERMISSION_DENIED|API_KEY_INVALID|INVALID_ARGUMENT|403|401|400|NOT_FOUND|404/i.test(msg);
-}
-
-function isTransientOverloadError(err: unknown): boolean {
-  const msg = err instanceof Error ? err.message : String(err);
-  return /503|504|429|UNAVAILABLE|RESOURCE_EXHAUSTED|high demand|temporarily/i.test(msg);
-}
-
-async function withRetry<T>(fn: () => Promise<T>, maxAttempts = 2): Promise<T> {
-  let lastErr: unknown;
-  for (let attempt = 1; attempt <= maxAttempts; attempt++) {
-    try {
-      return await fn();
-    } catch (err) {
-      lastErr = err;
-      if (isPermanentClientError(err) || attempt === maxAttempts) {
-        throw err;
-      }
-      await new Promise((r) => setTimeout(r, 700 * attempt));
-    }
-  }
-  throw lastErr;
-}
-
-async function generateJdJsonWithFallback(
-  ai: GoogleGenAI,
-  contents: string,
-  responseSchema: Record<string, unknown>
-): Promise<string> {
-  try {
-    const response = await withRetry(
-      () =>
-        ai.models.generateContent({
-          model: 'gemini-4-hydrogen',
-          contents,
-          config: {
-            thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
-            responseMimeType: 'application/json',
-            responseSchema,
-          },
-        }),
-      2
-    );
-    return (response.text ?? '{}').trim();
-  } catch (err) {
-    if (!isTransientOverloadError(err)) {
-      throw err;
-    }
-    const liteResponse = await withRetry(
-      () =>
-        ai.models.generateContent({
-          model: 'gemini-3.1-flash-lite',
-          contents,
-          config: {
-            responseMimeType: 'application/json',
-            responseSchema,
-          },
-        }),
-      2
-    );
-    return (liteResponse.text ?? '{}').trim();
-  }
 }
 
 export function inferJdDomainDeterministic(text: string): string {
@@ -676,7 +602,7 @@ export async function parseJobDescription(
 
   let rawJson: string;
   try {
-    rawJson = await generateJdJsonWithFallback(
+    rawJson = await generateStructuredJsonWithFallback(
       ai,
       `Extract structured job requirements ONLY from the provided Job Title and Job Description.
 Strict Rules:
@@ -693,10 +619,7 @@ ${jobDescription.slice(0, 12000)}`,
       jdSchema
     );
   } catch (err) {
-    if (isTransientOverloadError(err)) {
-      return baseline;
-    }
-    throw err;
+    throw formatGeminiError(err);
   }
 
   let parsed: Record<string, unknown>;

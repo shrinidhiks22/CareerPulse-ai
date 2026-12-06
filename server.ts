@@ -1,13 +1,17 @@
 import 'dotenv/config';
+import dns from 'node:dns';
 import express from 'express';
 import fs from 'fs';
 import path from 'path';
 import { createServer as createViteServer } from 'vite';
 import apiRouter from './server/routes/api.ts';
 
+// Prefer IPv4 when resolving external HTTPS endpoints (avoids IPv6 geo-routing mismatches on PaaS hosts)
+dns.setDefaultResultOrder('ipv4first');
+
 async function startServer() {
   const app = express();
-  const PORT = 3000;
+  const PORT = Number(process.env.PORT) || 3000;
 
   app.use(express.json({ limit: '2mb' }));
   app.use('/api', apiRouter);

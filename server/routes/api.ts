@@ -18,6 +18,7 @@ import {
   generateCareerIntelligence,
 } from '../services/careerRecommender.ts';
 import { parseJobDescription } from '../services/jdParser.ts';
+import { GeminiApiError } from '../services/geminiClient.ts';
 import { matchResumeToJob } from '../services/jobMatcher.ts';
 import { generateAnalysisPdfBuffer } from '../services/reportGenerator.ts';
 import {
@@ -198,6 +199,10 @@ router.post('/analyze', (req, res, next) => {
     saveAnalysisRecord(record);
     res.status(201).json({ analysis: record });
   } catch (err) {
+    if (err instanceof GeminiApiError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
     res.status(400).json({
       error: err instanceof Error ? err.message : 'Unable to analyze this resume.',
     });
@@ -263,6 +268,10 @@ router.post('/analyses/:id/match-job', async (req, res) => {
     saveAnalysisRecord(updatedRecord);
     res.json({ analysis: updatedRecord });
   } catch (err) {
+    if (err instanceof GeminiApiError) {
+      res.status(err.statusCode).json({ error: err.message, code: err.code });
+      return;
+    }
     res.status(500).json({
       error: err instanceof Error ? err.message : 'Failed to match job description.',
     });

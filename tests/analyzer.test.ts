@@ -9,6 +9,11 @@ import {
 } from '../server/services/certificationMatcher.ts';
 import { evaluateExperienceRelevance } from '../server/services/experienceMatcher.ts';
 import { extractStructuredJdDeterministic } from '../server/services/geminiExtractor.ts';
+import {
+  GeminiApiError,
+  formatGeminiError,
+  getGeminiClient,
+} from '../server/services/geminiClient.ts';
 import { parseJobDescriptionDeterministic } from '../server/services/jdParser.ts';
 import { matchResumeToJob } from '../server/services/jobMatcher.ts';
 import { evaluateSkillEvidence } from '../server/services/projectEvidenceAnalyzer.ts';
@@ -574,5 +579,48 @@ test('TEST CASE 12: Transferable soft skills deduplicate alias variants cleanly'
     transferableNames.filter((s) => s === 'Team Collaboration').length <= 1,
     true
   );
+});
+
+test('TEST CASE 13: Gemini client omits Vertex location params and formats API errors cleanly', () => {
+  const prevKey = process.env.GEMINI_API_KEY;
+  process.env.GEMINI_API_KEY = 'test-key-placeholder';
+  try {
+    const client = getGeminiClient();
+    assert.ok(client);
+    assert.equal(client.vertexai, false);
+  } finally {
+    if (prevKey === undefined) {
+      delete process.env.GEMINI_API_KEY;
+    } else {
+      process.env.GEMINI_API_KEY = prevKey;
+    }
+  }
+
+  const locErr = formatGeminiError(
+    new Error(
+      'got status: 400 Bad Request. {"error":{"code":400,"message":"User location is not supported for the API use.","status":"FAILED_PRECONDITION"}}'
+    )
+  );
+  assert.ok(locErr instanceof GeminiApiError);
+  assert.equal(locErr.statusCode, 400);
+  assert.equal(locErr.code, 'FAILED_PRECONDITION');
+  assert.ok(locErr.message.includes('User location is not supported'));
+  assert.ok(locErr.message.includes('supported region'));
+
+  const keyErr = formatGeminiError(
+    new Error(
+      '{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"API_KEY_INVALID"}}'
+    )
+  );
+  assert.equal(keyErr.statusCode, 401);
+  assert.equal(keyErr.code, 'API_KEY_INVALID');
+
+  const rateErr = formatGeminiError(
+    new Error(
+      '{"error":{"code":429,"message":"Resource exhausted","status":"RESOURCE_EXHAUSTED"}}'
+    )
+  );
+  assert.equal(rateErr.statusCode, 429);
+  assert.equal(rateErr.code, 'RESOURCE_EXHAUSTED');
 });
 
